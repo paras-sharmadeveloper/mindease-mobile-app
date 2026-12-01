@@ -1,0 +1,59 @@
+buildscript {
+    ext.kotlin_version = '2.1.0'
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        maven { url 'https://repo1.maven.org/maven2/' }
+    }
+}
+
+rootProject.buildDir = '../build'
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+subprojects { project ->
+    project.plugins.withId('com.android.library') {
+        if (!project.android.hasProperty('namespace') || project.android.namespace == null) {
+            def manifestFile = project.file('src/main/AndroidManifest.xml')
+            if (manifestFile.exists()) {
+                def manifestText = manifestFile.text
+                def matcher = manifestText =~ /package="([^"]+)"/
+                if (matcher.find()) {
+                    project.android.namespace = matcher.group(1)
+                }
+            }
+        }
+    }
+    project.plugins.withId('com.android.application') {
+        if (!project.android.hasProperty('namespace') || project.android.namespace == null) {
+            def manifestFile = project.file('src/main/AndroidManifest.xml')
+            if (manifestFile.exists()) {
+                def manifestText = manifestFile.text
+                def matcher = manifestText =~ /package="([^"]+)"/
+                if (matcher.find()) {
+                    project.android.namespace = matcher.group(1)
+                }
+            }
+        }
+    }
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}
